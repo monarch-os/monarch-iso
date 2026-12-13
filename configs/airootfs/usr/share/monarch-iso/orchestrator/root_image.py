@@ -21,13 +21,10 @@ FAT = {'vfat', 'msdos', 'fat', 'exfat'}
 
 def image_size() -> int:
     if not IMAGE.is_file():
-        # The archiso hook unmounts the boot medium after copying the airootfs
-        # to RAM (copytoram). Boot entries pin copytoram=n, so this only happens
-        # when someone edits the kernel command line.
-        if not BOOT_MEDIUM_MOUNT.is_dir():
+        if not BOOT_MEDIUM_MOUNT.is_mount():
             raise RuntimeError(
-                f'boot medium is not mounted at {BOOT_MEDIUM_MOUNT}: the live system was '
-                'copied to RAM (copytoram) and the medium released; boot with copytoram=n'
+                f'Cannot confirm a mount at {BOOT_MEDIUM_MOUNT}. '
+                'Check the install medium and boot with copytoram=n.'
             )
         raise RuntimeError(f'Root image missing: {IMAGE}')
     try:

@@ -1,11 +1,5 @@
 #!/bin/bash
-#
-# Every boot entry that loads the live system must pin copytoram=n. The
-# archiso hook defaults to copytoram=auto, which copies the airootfs to RAM and
-# unmounts the boot medium whenever the image is under 4 GiB and the machine
-# has RAM to spare. The root image is deliberately kept outside the airootfs
-# and streamed from that medium, so it disappears with the mount. The QEMU
-# tests boot the ISO as an optical disc, the one case the auto rule excludes.
+# QEMU's optical drive skips archiso's automatic RAM copy on USB.
 set -euo pipefail
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -17,18 +11,16 @@ files=(
   configs/grub/grub.cfg
   configs/grub/loopback.cfg
 )
-entries=$(grep -hE '^[[:space:]]*(APPEND|linux)[[:space:]].*archisobasedir=' "${files[@]}")
-
-count=$(printf '%s\n' "$entries" | wc -l)
-[[ $count -ge 9 ]] || { echo "expected at least 9 boot entries, found $count"; exit 1; }
-
-fail=0
-while IFS= read -r line; do
-  if ! grep -qE '(^|[[:space:]])copytoram=n([[:space:]]|$)' <<<"$line"; then
-    echo "boot entry without copytoram=n: $line"
-    fail=1
-  fi
-done <<<"$entries"
-
-((fail == 0)) && echo "ok: $count boot entries pin copytoram=n"
-exit "$fail"
+for file in "${files[@]}"; do
+  count=0
+  while read -r command args; do
+    [[ $command == APPEND || ( $command == linux && $args == *vmlinuz* ) ]] || continue
+    if [[ $args == *archiso_http_srv=* || " $args " != *" copytoram=n "* || $args == *copytoram=*copytoram=* ]]; then
+      echo "Unsupported live boot entry in $file: $args" >&2
+      exit 1
+    fi
+    ((count += 1))
+  done <"$file"
+  ((count >= 2)) || { echo "Missing live entries in $file" >&2; exit 1; }
+done
+echo "ok: all live boot entries keep the root image mounted"

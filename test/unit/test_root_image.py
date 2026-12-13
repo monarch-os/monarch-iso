@@ -66,10 +66,11 @@ class RootImageTest(unittest.TestCase):
         mount = self.root / 'bootmnt'
         with mock.patch.object(root_image, 'IMAGE', image), \
                 mock.patch.object(root_image, 'BOOT_MEDIUM_MOUNT', mount):
-            with self.assertRaisesRegex(RuntimeError, 'boot medium is not mounted.*copytoram'):
-                root_image.image_size()
             mount.mkdir()
-            with self.assertRaisesRegex(RuntimeError, 'Root image missing'):
+            with self.assertRaisesRegex(RuntimeError, 'Cannot confirm a mount.*copytoram=n'):
+                root_image.image_size()
+            with mock.patch.object(Path, 'is_mount', return_value=True), \
+                    self.assertRaisesRegex(RuntimeError, 'Root image missing'):
                 root_image.image_size()
 
     def test_small_target_is_rejected_before_unmount_or_write(self):

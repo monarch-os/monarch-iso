@@ -57,10 +57,9 @@ if bash "$ROOT/builder/mirror-checksums.sh" "$mirror" "$WORK/root" >"$WORK/out" 
   exit 1
 fi
 
-# The verifier checks that the live boot medium is still mounted; point it at
-# the fixture directory holding the image.
-export MONARCH_BOOT_MEDIUM_MOUNT="$WORK/image"
 source "$ROOT/configs/airootfs/usr/local/bin/monarch-wait-mirror-verify"
+BOOT_MEDIUM_MOUNT="$WORK/image"
+mountpoint() { [[ $1 == -q && $2 == "$WORK/image" ]]; }
 ROOT_IMAGE_PATH="$metadata/root-image.path"
 printf '%s\n' "$WORK/image/monarch-root.img.zst" >"$ROOT_IMAGE_PATH"
 MIRROR_SUMS=$sums
@@ -111,17 +110,16 @@ for scenario in start-failure empty unavailable inactive stuck stopping corrupt 
   fi
 done
 scenario=success
-# copytoram unmounts bootmnt and takes the root image with it; say which boot
-# parameter to change rather than blaming a bad ISO hash.
-image="$WORK/image/monarch-root.img.zst"
-mv "$image" "$image.away"
 BOOT_MEDIUM_MOUNT="$WORK/released"
+mkdir "$BOOT_MEDIUM_MOUNT"
 if wait_for_mirror >"$WORK/out" 2>&1; then
   echo "Released boot medium was accepted" >&2
   exit 1
 fi
-grep -F 'copytoram' "$WORK/out"
+grep -F 'copytoram=n' "$WORK/out"
 BOOT_MEDIUM_MOUNT="$WORK/image"
+image="$WORK/image/monarch-root.img.zst"
+mv "$image" "$image.away"
 if wait_for_mirror >"$WORK/out" 2>&1; then
   echo "Missing root image was accepted" >&2
   exit 1
