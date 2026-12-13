@@ -60,6 +60,13 @@ it does not cover the separate Python cache. Keep the two gates when changing
 installation ordering. `test/unit/mirror-verification-test.sh` and
 `test/unit/test_media_verification_gate.py` exercise the contract without a VM.
 
+Every live boot entry pins `copytoram=n`. Archiso's `copytoram=auto` copies the
+airootfs to RAM and unmounts the boot medium, taking the root image streamed
+from it with it; `monarch-wait-mirror-verify` names that case explicitly. Test
+VMs boot the ISO as an optical disc, the one case the auto rule excludes, so a
+USB regression stays invisible there — `test/unit/boot-cmdline-test.sh` guards
+the boot entries.
+
 # Autoinstall
 
 A drive labeled `cidata` (the cloud-init NoCloud label, so Proxmox, libvirt and

@@ -4,6 +4,7 @@ MIRROR_UNIT=monarch-mirror-verify.service
 MIRROR_SUMS=/usr/share/monarch-iso/offline-mirror.sha256
 MIRROR_TIMEOUT=/usr/share/monarch-iso/offline-mirror.timeout
 ROOT_IMAGE_PATH=/usr/share/monarch-iso/root-image.path
+BOOT_MEDIUM_MOUNT="${MONARCH_BOOT_MEDIUM_MOUNT:-/run/archiso/bootmnt}"
 
 verification_error() {
   printf '%s\n' "$@" >&2
@@ -22,6 +23,17 @@ wait_for_mirror() {
   image=$(cat "$ROOT_IMAGE_PATH" 2>/dev/null) || image=""
   [[ $image == /*/monarch-root.img.zst ]] || {
     verification_error "Root image path metadata is missing or invalid."
+    return 1
+  }
+  # archiso unmounts and removes bootmnt after copying the airootfs to RAM.
+  # Say so here rather than letting sha256sum report a missing file in the
+  # background unit. Boot entries pin copytoram=n.
+  [[ -d $BOOT_MEDIUM_MOUNT ]] || {
+    verification_error "boot medium is not mounted at $BOOT_MEDIUM_MOUNT: the live system was copied to RAM (copytoram) and the medium released; boot with copytoram=n"
+    return 1
+  }
+  [[ -f $image ]] || {
+    verification_error "Root image missing: $image"
     return 1
   }
   for file in "$image" "$image.size"; do

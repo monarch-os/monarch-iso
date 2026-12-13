@@ -13,13 +13,22 @@ from pathlib import Path
 from .timing import timed
 
 IMAGE_PATH = Path('/usr/share/monarch-iso/root-image.path')
-IMAGE = Path(IMAGE_PATH.read_text().strip()) if IMAGE_PATH.is_file() else Path('/run/archiso/bootmnt/arch/x86_64/monarch-root.img.zst')
+BOOT_MEDIUM_MOUNT = Path('/run/archiso/bootmnt')
+IMAGE = Path(IMAGE_PATH.read_text().strip()) if IMAGE_PATH.is_file() else BOOT_MEDIUM_MOUNT / 'arch/x86_64/monarch-root.img.zst'
 STANDARD_SUBVOLUMES = {'@', '@home', '@log', '@pkg'}
 FAT = {'vfat', 'msdos', 'fat', 'exfat'}
 
 
 def image_size() -> int:
     if not IMAGE.is_file():
+        # The archiso hook unmounts the boot medium after copying the airootfs
+        # to RAM (copytoram). Boot entries pin copytoram=n, so this only happens
+        # when someone edits the kernel command line.
+        if not BOOT_MEDIUM_MOUNT.is_dir():
+            raise RuntimeError(
+                f'boot medium is not mounted at {BOOT_MEDIUM_MOUNT}: the live system was '
+                'copied to RAM (copytoram) and the medium released; boot with copytoram=n'
+            )
         raise RuntimeError(f'Root image missing: {IMAGE}')
     try:
         size = int(IMAGE.with_suffix(IMAGE.suffix + '.size').read_text().strip())
