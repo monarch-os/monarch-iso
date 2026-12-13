@@ -4,6 +4,7 @@ MIRROR_UNIT=monarch-mirror-verify.service
 MIRROR_SUMS=/usr/share/monarch-iso/offline-mirror.sha256
 MIRROR_TIMEOUT=/usr/share/monarch-iso/offline-mirror.timeout
 ROOT_IMAGE_PATH=/usr/share/monarch-iso/root-image.path
+BOOT_MEDIUM_MOUNT=/run/archiso/bootmnt
 
 verification_error() {
   printf '%s\n' "$@" >&2
@@ -22,6 +23,14 @@ wait_for_mirror() {
   image=$(cat "$ROOT_IMAGE_PATH" 2>/dev/null) || image=""
   [[ $image == /*/monarch-root.img.zst ]] || {
     verification_error "Root image path metadata is missing or invalid."
+    return 1
+  }
+  mountpoint -q "$BOOT_MEDIUM_MOUNT" || {
+    verification_error "Cannot confirm a mount at $BOOT_MEDIUM_MOUNT. Check the install medium and boot with copytoram=n."
+    return 1
+  }
+  [[ -f $image ]] || {
+    verification_error "Root image missing: $image"
     return 1
   }
   for file in "$image" "$image.size"; do

@@ -60,6 +60,11 @@ it does not cover the separate Python cache. Keep the two gates when changing
 installation ordering. `test/unit/mirror-verification-test.sh` and
 `test/unit/test_media_verification_gate.py` exercise the contract without a VM.
 
+Keep `copytoram=n` on every live boot entry. Archiso's automatic RAM copy
+can unmount the medium holding `monarch-root.img.zst`. QEMU's optical drive
+skips that path, so `test/unit/boot-cmdline-test.sh` checks the boot entries.
+HTTP PXE cannot provide the separate root image.
+
 # Autoinstall
 
 A drive labeled `cidata` (the cloud-init NoCloud label, so Proxmox, libvirt and

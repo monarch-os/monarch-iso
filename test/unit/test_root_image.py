@@ -61,6 +61,18 @@ class RootImageTest(unittest.TestCase):
         self.assertEqual((nested / 'foreign').read_text(), 'preserve')
         self.assertFalse((stage / 'efi').exists())
 
+    def test_missing_image_names_copytoram_when_boot_medium_was_released(self):
+        image = self.root / 'missing.zst'
+        mount = self.root / 'bootmnt'
+        with mock.patch.object(root_image, 'IMAGE', image), \
+                mock.patch.object(root_image, 'BOOT_MEDIUM_MOUNT', mount):
+            mount.mkdir()
+            with self.assertRaisesRegex(RuntimeError, 'Cannot confirm a mount.*copytoram=n'):
+                root_image.image_size()
+            with mock.patch.object(Path, 'is_mount', return_value=True), \
+                    self.assertRaisesRegex(RuntimeError, 'Root image missing'):
+                root_image.image_size()
+
     def test_small_target_is_rejected_before_unmount_or_write(self):
         ctx = types.SimpleNamespace(target=self.root)
         with mock.patch.object(root_image, 'target_layout', return_value=([], '/dev/test', [])), \
